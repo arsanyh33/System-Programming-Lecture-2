@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Programming – Lecture 2 Interactive</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Exo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080c18;
+  --blue:#6c63ff;
+  --green:#22d3a5;
+  --red:#f43f5e;
+  --yellow:#fde047;
+  --purple:#a78bfa;
+  --orange:#fb923c;
+  --card-bg:rgba(255,255,255,0.05);
+  --card-border:rgba(255,255,255,0.1);
+}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg);
+  font-family:'Cairo',sans-serif;
+  color:#fff;
+  position:relative;
+}
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:rgba(0,0,0,0.3)}
+::-webkit-scrollbar-thumb{background:var(--blue);border-radius:3px}
+
+/* CANVAS STARS */
+#stars-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+/* SCREENS */
+.screen{
+  position:fixed;inset:0;z-index:10;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;
+  overflow-y:auto;
+  opacity:1;
+  transform:scale(1);
+  transition:opacity 0.4s cubic-bezier(.4,0,.2,1),transform 0.4s cubic-bezier(.4,0,.2,1);
+}
+.screen.hidden{
+  opacity:0;
+  transform:scale(0.97);
+  pointer-events:none;
+}
+
+/* ====== SCREEN 1 – HOME ====== */
+#screen1{justify-content:flex-start;padding-top:30px}
+.home-logo{
+  width:90px;height:90px;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  border-radius:18px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Exo 2',sans-serif;font-size:28px;font-weight:800;color:#fff;
+  animation:swing 3s ease-in-out infinite;
+  box-shadow:0 0 30px rgba(108,99,255,0.5);
+  margin-bottom:16px;
+}
+@keyframes swing{
+  0%,100%{transform:rotate(-4deg) scale(1)}
+  50%{transform:rotate(4deg) scale(1.05)}
+}
+.home-title{font-size:clamp(20px,5vw,28px);font-weight:900;text-align:center;margin-bottom:4px;
+  background:linear-gradient(90deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.home-sub{font-size:14px;color:rgba(255,255,255,0.5);margin-bottom:4px;font-family:'Exo 2',sans-serif}
+.home-teacher{font-size:13px;color:var(--green);margin-bottom:24px;font-weight:600}
+.home-cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;width:100%;max-width:700px;margin-bottom:20px}
+.home-card{
+  flex:1;min-width:180px;max-width:220px;
+  background:var(--card-bg);
+  border:1px solid var(--card-border);
+  border-radius:16px;padding:20px 16px;
+  cursor:pointer;text-align:center;
+  transition:all 0.3s cubic-bezier(.4,0,.2,1);
+  position:relative;overflow:hidden;
+}
+.home-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(108,99,255,0.15),transparent);
+  opacity:0;transition:opacity 0.3s;
+}
+.home-card:hover{transform:translateY(-6px);border-color:var(--blue);box-shadow:0 12px 40px rgba(108,99,255,0.3)}
+.home-card:hover::before{opacity:1}
+.home-card-icon{font-size:36px;margin-bottom:10px;display:block}
+.home-card-title{font-size:15px;font-weight:700;color:#fff;margin-bottom:6px}
+.home-card-desc{font-size:12px;color:rgba(255,255,255,0.5)}
+.home-footer{
+  font-size:13px;color:rgba(255,255,255,0.4);
+  border-top:1px solid var(--card-border);
+  padding-top:14px;width:100%;max-width:700px;text-align:center;
+}
+.home-footer span{color:var(--blue);font-weight:700}
+
+/* ====== SCREEN 2 – MAP ====== */
+#screen2{justify-content:flex-start;padding-top:20px}
+.screen-header{display:flex;align-items:center;gap:12px;width:100%;max-width:900px;margin-bottom:20px}
+.back-btn{
+  background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:10px;padding:8px 14px;cursor:pointer;
+  font-family:'Cairo',sans-serif;color:#fff;font-size:13px;
+  transition:all 0.2s;white-space:nowrap;
+}
+.back-btn:hover{background:rgba(108,99,255,0.2);border-color:var(--blue)}
+.screen-title{font-size:20px;font-weight:800}
+.map-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:14px;width:100%;max-width:900px;
+  max-height:calc(100vh - 130px);overflow-y:auto;padding:4px;
+}
+.map-card{
+  background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:14px;padding:18px;cursor:pointer;
+  transition:all 0.3s cubic-bezier(.4,0,.2,1);
+  animation:cardIn 0.5s cubic-bezier(.4,0,.2,1) both;
+  position:relative;overflow:hidden;
+}
+.map-card::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:3px;
+  background:var(--accent,var(--blue));
+  transform:scaleX(0);transform-origin:left;
+  transition:transform 0.3s cubic-bezier(.4,0,.2,1);
+}
+.map-card:hover{transform:translateY(-4px);border-color:var(--accent,var(--blue))}
+.map-card:hover::after{transform:scaleX(1)}
+@keyframes cardIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.map-card-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.map-card-num{
+  width:28px;height:28px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;font-family:'Exo 2',sans-serif;
+  background:rgba(255,255,255,0.1);color:var(--accent,var(--blue));
+}
+.map-card-icon{font-size:22px}
+.map-card-name{font-size:13px;font-weight:700;color:var(--accent,var(--blue));line-height:1.3}
+.map-card-count{
+  font-size:11px;color:rgba(255,255,255,0.5);
+  background:rgba(255,255,255,0.05);border-radius:20px;
+  padding:3px 10px;display:inline-block;margin-top:4px;
+}
+
+/* ====== SCREEN 3 – STUDY ====== */
+#screen3{justify-content:flex-start;padding-top:20px}
+.study-header{
+  width:100%;max-width:820px;
+  background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:16px;padding:16px 20px;margin-bottom:16px;
+  display:flex;align-items:center;gap:14px;
+}
+.study-icon{font-size:32px}
+.study-info{flex:1}
+.study-name{font-size:18px;font-weight:800}
+.study-count{font-size:12px;color:rgba(255,255,255,0.5);margin-top:2px}
+.study-body{width:100%;max-width:820px;max-height:calc(100vh - 250px);overflow-y:auto;padding-right:4px}
+.kp-card{
+  background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:14px;padding:16px;margin-bottom:10px;
+  display:flex;gap:12px;align-items:flex-start;
+  animation:slideInRight 0.5s cubic-bezier(.4,0,.2,1) both;
+  transform-origin:right;
+}
+@keyframes slideInRight{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+.kp-icon{font-size:20px;flex-shrink:0;margin-top:2px}
+.kp-content{}
+.kp-label{font-size:11px;font-weight:700;color:var(--accent,var(--blue));text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.kp-text{font-size:14px;line-height:1.7;color:rgba(255,255,255,0.85)}
+.kp-text .hl{padding:1px 5px;border-radius:4px;font-weight:700}
+.hl-yellow{background:rgba(253,224,71,0.2);color:var(--yellow)}
+.hl-green{background:rgba(34,211,165,0.2);color:var(--green)}
+.hl-red{background:rgba(244,63,94,0.2);color:var(--red)}
+.hl-blue{background:rgba(108,99,255,0.2);color:#a5b4fc}
+.hl-orange{background:rgba(251,146,60,0.2);color:var(--orange)}
+.hl-purple{background:rgba(167,139,250,0.2);color:var(--purple)}
+/* comparison table */
+.cmp-table{width:100%;border-collapse:collapse;margin:8px 0}
+.cmp-table th,.cmp-table td{
+  padding:10px 14px;text-align:center;font-size:13px;
+  border:1px solid var(--card-border);
+}
+.cmp-table th{background:rgba(108,99,255,0.2);color:var(--blue);font-weight:700}
+.cmp-table tr:nth-child(even) td{background:rgba(255,255,255,0.03)}
+/* basmoga box */
+.basmoga-box{
+  background:rgba(253,224,71,0.08);
+  border:1px solid rgba(253,224,71,0.3);
+  border-radius:14px;padding:16px;margin-top:8px;margin-bottom:14px;
+}
+.basmoga-title{font-size:13px;font-weight:700;color:var(--yellow);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.basmoga-item{font-size:13px;color:rgba(255,255,255,0.85);padding:5px 0;border-bottom:1px solid rgba(253,224,71,0.1);line-height:1.6;animation:fadeInLeft 0.5s cubic-bezier(.4,0,.2,1) both}
+.basmoga-item:last-child{border-bottom:none}
+@keyframes fadeInLeft{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:translateX(0)}}
+
+/* ====== QUICK SUMMARY MODE ====== */
+.summary-intro{
+  border-color:rgba(253,224,71,0.35);
+  background:linear-gradient(135deg,rgba(253,224,71,0.10),rgba(108,99,255,0.06));
+}
+.summary-intro .kp-icon{animation:summaryPulse 2.2s ease-in-out infinite}
+@keyframes summaryPulse{
+  0%,100%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(253,224,71,0))}
+  50%{transform:scale(1.18);filter:drop-shadow(0 0 8px rgba(253,224,71,0.7))}
+}
+.summary-section{
+  flex-direction:column;align-items:stretch;
+  border-right:3px solid var(--accent,var(--blue));
+  animation:summarySlideIn 0.6s cubic-bezier(.4,0,.2,1) both;
+}
+@keyframes summarySlideIn{
+  from{opacity:0;transform:translateY(24px) scale(0.97)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+.summary-topic-icon{
+  font-size:26px;margin-bottom:6px;
+  display:inline-block;animation:iconBounce 2.6s ease-in-out infinite;
+}
+@keyframes iconBounce{
+  0%,100%{transform:translateY(0) rotate(0deg)}
+  50%{transform:translateY(-4px) rotate(6deg)}
+}
+.summary-basmoga{margin-top:8px;margin-bottom:0}
+.summary-basmoga .basmoga-item:nth-child(2){animation-delay:0.05s}
+.summary-basmoga .basmoga-item:nth-child(3){animation-delay:0.1s}
+.summary-basmoga .basmoga-item:nth-child(4){animation-delay:0.15s}
+.summary-basmoga .basmoga-item:nth-child(5){animation-delay:0.2s}
+
+.study-btns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;width:100%;max-width:820px;padding-bottom:20px}
+.btn-quiz{
+  flex:1;min-width:180px;padding:13px 20px;border:none;border-radius:12px;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  color:#fff;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;
+  cursor:pointer;transition:all 0.3s;
+}
+.btn-quiz:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(108,99,255,0.4)}
+.btn-back2{
+  padding:13px 20px;border:1px solid var(--card-border);border-radius:12px;
+  background:var(--card-bg);color:#fff;
+  font-family:'Cairo',sans-serif;font-size:14px;font-weight:600;
+  cursor:pointer;transition:all 0.2s;
+}
+.btn-back2:hover{border-color:var(--blue);background:rgba(108,99,255,0.1)}
+
+/* ====== SCREEN 4 – QUIZ ====== */
+#screen4{justify-content:flex-start;padding:0}
+.quiz-topbar{
+  width:100%;background:rgba(8,12,24,0.95);
+  border-bottom:1px solid var(--card-border);
+  padding:12px 20px;display:flex;align-items:center;gap:12px;
+  position:sticky;top:0;z-index:5;flex-shrink:0;
+}
+.quiz-exit-btn{
+  background:rgba(244,63,94,0.15);border:1px solid rgba(244,63,94,0.3);
+  border-radius:8px;padding:6px 12px;cursor:pointer;
+  color:var(--red);font-family:'Cairo',sans-serif;font-size:13px;font-weight:600;
+  transition:all 0.2s;white-space:nowrap;
+}
+.quiz-exit-btn:hover{background:rgba(244,63,94,0.25)}
+.quiz-progress-wrap{flex:1;height:8px;background:rgba(255,255,255,0.1);border-radius:10px;overflow:hidden}
+.quiz-progress-bar{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));border-radius:10px;transition:width 0.4s cubic-bezier(.4,0,.2,1)}
+.quiz-topic-badge{
+  background:rgba(108,99,255,0.2);border:1px solid rgba(108,99,255,0.3);
+  border-radius:20px;padding:4px 12px;font-size:11px;color:var(--purple);font-weight:600;
+  white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis;
+}
+.quiz-score{font-size:13px;color:var(--green);font-weight:700;white-space:nowrap}
+.quiz-body{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  padding:20px;overflow-y:auto;width:100%;
+}
+.q-card{
+  width:100%;max-width:700px;
+  background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:18px;padding:24px;
+  animation:qSlideIn 0.45s cubic-bezier(.4,0,.2,1);
+}
+@keyframes qSlideIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+.q-card.shake{animation:shake 0.5s cubic-bezier(.4,0,.2,1)}
+@keyframes shake{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-8px)}
+  40%{transform:translateX(8px)}
+  60%{transform:translateX(-6px)}
+  80%{transform:translateX(6px)}
+}
+.q-type-pill{
+  display:inline-block;background:rgba(108,99,255,0.15);
+  border:1px solid rgba(108,99,255,0.3);
+  border-radius:20px;padding:3px 12px;font-size:11px;color:var(--purple);
+  margin-bottom:12px;font-weight:600;
+}
+.q-text{font-size:clamp(14px,2.5vw,17px);font-weight:700;line-height:1.6;margin-bottom:18px;color:#fff}
+.q-opts{display:flex;flex-direction:column;gap:10px}
+.q-opt{
+  display:flex;align-items:center;gap:12px;
+  background:rgba(255,255,255,0.04);border:1.5px solid rgba(255,255,255,0.1);
+  border-radius:12px;padding:13px 16px;cursor:pointer;
+  transition:all 0.2s cubic-bezier(.4,0,.2,1);
+}
+.q-opt:hover:not(.disabled){background:rgba(108,99,255,0.1);border-color:var(--blue)}
+.q-opt.disabled{cursor:default}
+.q-opt-letter{
+  width:30px;height:30px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,0.08);
+  font-family:'Exo 2',sans-serif;font-size:13px;font-weight:700;
+  flex-shrink:0;transition:all 0.2s;
+}
+.q-opt-text{font-size:14px;line-height:1.4;flex:1}
+.q-opt.correct{background:rgba(34,211,165,0.15);border-color:var(--green)!important}
+.q-opt.correct .q-opt-letter{background:var(--green);color:#000}
+.q-opt.wrong{background:rgba(244,63,94,0.1);border-color:var(--red)!important}
+.q-opt.wrong .q-opt-letter{background:var(--red);color:#fff}
+/* hint box */
+.q-hint-box{
+  margin-top:16px;
+  background:rgba(253,224,71,0.07);border:1px solid rgba(253,224,71,0.25);
+  border-radius:12px;padding:13px 16px;
+  font-size:13px;color:rgba(255,255,255,0.85);line-height:1.6;
+  animation:fadeIn 0.4s ease;display:none;
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.q-hint-box.show{display:block}
+.q-hint-title{font-size:11px;font-weight:700;color:var(--yellow);margin-bottom:6px}
+.next-btn{
+  margin-top:16px;width:100%;padding:13px;border:none;border-radius:12px;
+  background:linear-gradient(90deg,var(--blue),var(--purple));
+  color:#fff;font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;
+  cursor:pointer;transition:all 0.3s;display:none;
+}
+.next-btn.show{display:block}
+.next-btn:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(108,99,255,0.4)}
+/* flash popup */
+.flash-popup{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.5);
+  background:rgba(8,12,24,0.95);border-radius:20px;padding:20px 36px;
+  font-size:28px;font-weight:900;z-index:100;pointer-events:none;
+  opacity:0;transition:all 0.25s cubic-bezier(.4,0,.2,1);
+  border:2px solid transparent;white-space:nowrap;
+}
+.flash-popup.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+/* section transition overlay */
+.section-transition{
+  position:fixed;inset:0;z-index:99;
+  background:var(--bg);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:12px;
+  opacity:0;pointer-events:none;transition:opacity 0.3s;
+}
+.section-transition.show{opacity:1;pointer-events:all}
+.st-icon{font-size:60px;animation:bounce 0.6s ease infinite alternate}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+.st-name{font-size:22px;font-weight:800;color:var(--blue);text-align:center}
+.st-label{font-size:14px;color:rgba(255,255,255,0.5)}
+
+/* ====== SCREEN 5 – RESULTS ====== */
+#screen5{text-align:center}
+.result-emoji{font-size:72px;animation:bounceEmoji 0.8s ease infinite alternate;margin-bottom:10px}
+@keyframes bounceEmoji{from{transform:translateY(0) scale(1)}to{transform:translateY(-16px) scale(1.1)}}
+.result-score{font-size:clamp(56px,12vw,90px);font-weight:900;color:var(--green);line-height:1;margin-bottom:6px;font-family:'Exo 2',sans-serif}
+.result-pct{font-size:20px;color:rgba(255,255,255,0.6);margin-bottom:12px}
+.result-msg{font-size:18px;font-weight:700;color:#fff;margin-bottom:20px}
+.result-grid{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:24px}
+.result-stat{
+  background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:14px;padding:14px 20px;text-align:center;min-width:110px;
+}
+.result-stat-num{font-size:28px;font-weight:800;font-family:'Exo 2',sans-serif}
+.result-stat-label{font-size:12px;color:rgba(255,255,255,0.5);margin-top:4px}
+.result-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn-retry{
+  padding:13px 24px;border:none;border-radius:12px;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  color:#fff;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;
+  cursor:pointer;transition:all 0.3s;
+}
+.btn-retry:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(108,99,255,0.4)}
+.btn-home2{
+  padding:13px 24px;border:1px solid var(--card-border);border-radius:12px;
+  background:var(--card-bg);color:#fff;
+  font-family:'Cairo',sans-serif;font-size:14px;font-weight:600;
+  cursor:pointer;transition:all 0.2s;
+}
+.btn-home2:hover{border-color:var(--blue)}
+/* confetti */
+.confetti-piece{
+  position:fixed;z-index:200;border-radius:3px;
+  pointer-events:none;
+  animation:confettiFall linear forwards;
+}
+@keyframes confettiFall{
+  from{opacity:1;transform:translateY(0) rotate(0deg)}
+  to{opacity:0;transform:translateY(100vh) rotate(720deg)}
+}
+</style>
+</head>
+<body>
+<canvas id="stars-canvas"></canvas>
+
+<!-- FLASH POPUP -->
+<div class="flash-popup" id="flashPopup"></div>
+
+<!-- SECTION TRANSITION -->
+<div class="section-transition" id="sectionTransition">
+  <div class="st-icon" id="stIcon"></div>
+  <div class="st-name" id="stName"></div>
+  <div class="st-label">القسم الجديد</div>
+</div>
+
+<!-- ========== SCREEN 1 – HOME ========== -->
+<div class="screen" id="screen1">
+  <div class="home-logo">SP</div>
+  <div class="home-title">System Programming</div>
+  <div class="home-sub" style="font-family:'Exo 2',sans-serif">Lecture 2 – Summary &amp; Review</div>
+  <div class="home-teacher">👩‍🏫  &nbsp;|&nbsp; Lecture 2 – البصموجة
+</div>
+  <div class="home-cards">
+    <div class="home-card" onclick="showScreen(2)">
+      <span class="home-card-icon">🗺️</span>
+      <div class="home-card-title">خريطة المواضيع</div>
+      <div class="home-card-desc">تصفح كل المواضيع والـ Key Points</div>
+    </div>
+    <div class="home-card" onclick="startQuiz('all')">
+      <span class="home-card-icon">🎯</span>
+      <div class="home-card-title">الكويز الكامل</div>
+      <div class="home-card-desc">كل الأسئلة دفعة واحدة</div>
+    </div>
+    <div class="home-card" onclick="openSummary()">
+      <span class="home-card-icon">⚡</span>
+      <div class="home-card-title">ملخص سريع</div>
+      <div class="home-card-desc">اقرأ البصموجات والـ hints المهمة</div>
+    </div>
+  </div>
+  <div class="home-footer">
+    إجمالي الأسئلة: <span id="totalQCount">0</span> سؤال &nbsp;|&nbsp; عدد المواضيع: <span>8</span> موضوع
+  </div>
+</div>
+
+<!-- ========== SCREEN 2 – MAP ========== -->
+<div class="screen hidden" id="screen2">
+  <div class="screen-header" style="max-width:900px;width:100%">
+    <button class="back-btn" onclick="showScreen(1)">← الرئيسية</button>
+    <div class="screen-title">🗺️ خريطة المواضيع</div>
+  </div>
+  <div class="map-grid" id="mapGrid"></div>
+</div>
+
+<!-- ========== SCREEN 3 – STUDY ========== -->
+<div class="screen hidden" id="screen3">
+  <div style="width:100%;max-width:820px">
+    <div style="display:flex;gap:10px;margin-bottom:14px">
+      <button class="back-btn" id="studyBackBtn" onclick="studyBack()">← الخريطة</button>
+    </div>
+    <div class="study-header" id="studyHeader">
+      <div class="study-icon" id="studyIcon"></div>
+      <div class="study-info">
+        <div class="study-name" id="studyName"></div>
+        <div class="study-count" id="studyCount"></div>
+      </div>
+    </div>
+  </div>
+  <div class="study-body" id="studyBody"></div>
+  <div class="study-btns" style="max-width:820px;padding-bottom:20px">
+    <button class="btn-quiz" id="studyQuizBtn" onclick="startTopicQuiz()">جرب أسئلة الموضوع ده 🎯</button>
+    <button class="btn-back2" id="studyBackBtn2" onclick="studyBack()">رجوع للخريطة 🗺️</button>
+  </div>
+</div>
+
+<!-- ========== SCREEN 4 – QUIZ ========== -->
+<div class="screen hidden" id="screen4" style="padding:0;overflow:hidden">
+  <div class="quiz-topbar">
+    <button class="quiz-exit-btn" onclick="exitQuiz()">✕ خروج</button>
+    <div class="quiz-progress-wrap"><div class="quiz-progress-bar" id="quizProgressBar"></div></div>
+    <div class="quiz-topic-badge" id="quizTopicBadge"></div>
+    <div class="quiz-score">✅ <span id="quizScoreNum">0</span></div>
+  </div>
+  <div class="quiz-body" id="quizBody"></div>
+</div>
+
+<!-- ========== SCREEN 5 – RESULTS ========== -->
+<div class="screen hidden" id="screen5">
+  <div class="result-emoji" id="resultEmoji">🏆</div>
+  <div class="result-score" id="resultScore"></div>
+  <div class="result-pct" id="resultPct"></div>
+  <div class="result-msg" id="resultMsg"></div>
+  <div class="result-grid">
+    <div class="result-stat"><div class="result-stat-num" style="color:var(--green)" id="rsCorrect">0</div><div class="result-stat-label">إجابات صح ✅</div></div>
+    <div class="result-stat"><div class="result-stat-num" style="color:var(--red)" id="rsWrong">0</div><div class="result-stat-label">إجابات غلط ❌</div></div>
+    <div class="result-stat"><div class="result-stat-num" style="color:var(--yellow)" id="rsPct">0%</div><div class="result-stat-label">النسبة المئوية</div></div>
+  </div>
+  <div class="result-btns">
+    <button class="btn-retry" id="retryBtn" onclick="retryQuiz()">تاني من الأول 🔄</button>
+    <button class="btn-home2" onclick="showScreen(1)">الرئيسية 🏠</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STARS
+// ============================================================
+(function(){
+  const c=document.getElementById('stars-canvas');
+  const ctx=c.getContext('2d');
+  let stars=[];
+  function resize(){c.width=innerWidth;c.height=innerHeight;init()}
+  function init(){
+    stars=[];
+    for(let i=0;i<200;i++){
+      stars.push({x:Math.random()*c.width,y:Math.random()*c.height,
+        r:Math.random()*1.5+0.3,o:Math.random(),do:Math.random()*0.008+0.002,dir:Math.random()>0.5?1:-1});
+    }
+  }
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    stars.forEach(s=>{
+      s.o+=s.do*s.dir;
+      if(s.o>=1||s.o<=0.1)s.dir*=-1;
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(255,255,255,${s.o})`;ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',resize);
+  resize();draw();
+})();
+
+// ============================================================
+// DATA
+// ============================================================
+const TOPICS = [
+  {
+    name:'Scanning Phase',
+    icon:'🔍',
+    color:'#6c63ff',
+    keyPoints:[
+      {icon:'📌',label:'التعريف',text:'الـ Scanning Phase بتتسمى <span class="hl hl-green">Lexical Analysis</span> — دي الأول في الـ compiler'},
+      {icon:'⚙️',label:'الوظيفة',text:'بتقرأ الـ <span class="hl hl-blue">Source Program</span> وتقسمه لـ <span class="hl hl-yellow">Lexemes/Tokens</span>'},
+      {icon:'🧩',label:'طبيعتها',text:'هي <span class="hl hl-red">Special Case</span> من Pattern Recognition — بتستخدم <span class="hl hl-purple">Regular Expressions</span> و <span class="hl hl-orange">Finite Automata</span>'},
+    ],
+    basmoga:[
+      'الـ Scanning Phase = Lexical Analysis (مش Semantic ومش Syntactic!)',
+      'الترتيب دايماً: أول lexemes اتقسمت، بعدين الـ tokens بتتعمل منها',
+      'لو السؤال بيقول "All of the above" وكل options صح → اختار D',
+    ],
+    extra:null
+  },
+  {
+    name:'Lexeme & Token',
+    icon:'🔤',
+    color:'#22d3a5',
+    keyPoints:[
+      {icon:'📖',label:'Lexeme تعريف',text:'الـ Lexeme هو <span class="hl hl-yellow">String of characters</span> الي الـ token بيمثلها — يعني النص الفعلي في الكود'},
+      {icon:'🏷️',label:'Token تعريف',text:'الـ Token هو التصنيف البرمجي — بعض الـ tokens بيكون ليها <span class="hl hl-green">exactly one</span> lexeme وبعضها <span class="hl hl-red">more than one</span>'},
+      {icon:'👁️',label:'الحيلة البصموجة',text:'كل ما تشوف <span class="hl hl-orange">LEXEMES</span> اختار <span class="hl hl-blue">TOKENS</span> والعكس كمان صح'},
+    ],
+    basmoga:[
+      'Lexeme هو النص (int, total, =, 0, ;) — Token هو الاسم (KEYWORD, IDENTIFIER, ...)',
+      'Each token must have exactly one lexeme → FALSE! ممكن يبقى أكثر من واحدة',
+      'الـ Comment /* ... */ مش بيتحسبش lexeme!',
+    ],
+    extra:{
+      type:'table',
+      rows:[
+        ['TOKEN','LEXEME (أمثلة)'],
+        ['Keyword','int, double, void, class'],
+        ['Identifier','x, i, myMethod, sum'],
+        ['Operators','=, <=, >'],
+        ['Literals','3, 2.6, "Hello"'],
+        ['Symbols','!, ;, ,, &'],
+      ]
+    }
+  },
+  {
+    name:'Identifiers',
+    icon:'🪪',
+    color:'#fb923c',
+    keyPoints:[
+      {icon:'📌',label:'التعريف',text:'الـ Identifiers بتمثل <span class="hl hl-yellow">User-defined strings</span> — الأسماء اللي المبرمج بيكتبها هو'},
+      {icon:'📂',label:'أنواعه',text:'ممكن يكون <span class="hl hl-green">Variable names</span> أو <span class="hl hl-blue">Constant names</span> أو <span class="hl hl-orange">Function names</span> أو <span class="hl hl-purple">Structure/Class names</span>'},
+      {icon:'💡',label:'طريقة الحل',text:'في الكود: بعد كلمة <span class="hl hl-red">class</span> اختار الاسم، وبعد <span class="hl hl-yellow">int/double/long</span> اختار الاسم، وبعد <span class="hl hl-green">void</span> اختار الاسم'},
+    ],
+    basmoga:[
+      'بترقرا الكود وتشوف الاسم اللي بعد: class / int / double / long / void',
+      'لو سألك "which lexeme is identifier?" → اختار الاسم اللي موجود في الأختيارات',
+      'public, final, static, private, protected دول keywords مش identifiers!',
+    ],
+    extra:null
+  },
+  {
+    name:'Keywords',
+    icon:'🔑',
+    color:'#fde047',
+    keyPoints:[
+      {icon:'📌',label:'التعريف',text:'Keywords = الكلمات اللي ليها <span class="hl hl-yellow">Special Meaning</span> في لغة البرمجة'},
+      {icon:'📝',label:'أمثلة',text:'<span class="hl hl-blue">if, for, while, do, public, class, double, float, return, void, int, long, static, final</span>'},
+      {icon:'🔢',label:'طريقة العد',text:'لو السؤال بيقول "without repeating" → عد كل keyword <span class="hl hl-red">مرة واحدة بس</span> حتى لو ظهرت أكتر من مرة في الكود'},
+    ],
+    basmoga:[
+      'بتشوف أي كلمة ليها معنى في لغة البرمجة وتعدها (بدون تكرار)',
+      'ممكن تحفظ: if, for, while, do, public, class, double, float, return, void',
+      'الكومنت /* ... */ مش بيتحسبش في الـ keywords ولا في الـ lexemes!',
+    ],
+    extra:null
+  },
+  {
+    name:'Keywords vs Reserved Words',
+    icon:'🔒',
+    color:'#f43f5e',
+    keyPoints:[
+      {icon:'🇫🇷',label:'FORTRAN',text:'في FORTRAN: الـ keywords <span class="hl hl-green">NOT reserved</span> — يعني <span class="hl hl-yellow">ممكن تستخدمها كـ identifier</span> ومش بتعمل error'},
+      {icon:'☕',label:'Java / C++',text:'في Java و C++: الـ keywords هي <span class="hl hl-red">Reserved Words</span> — <span class="hl hl-red">لو استخدمتها كـ identifier بتعمل Syntax Error</span>'},
+      {icon:'⚠️',label:'تنبيه مهم',text:'الـ keyword بيعمل error لو استخدمته كـ identifier بـ <span class="hl hl-green">small letter</span> — لو كتبته بـ <span class="hl hl-yellow">Capital (While, For)</span> مش هيعمل error لأنه مش recognized كـ keyword'},
+    ],
+    basmoga:[
+      'FORTRAN: keywords مش reserved → ممكن تستخدمها كـ identifier → مش بتعمل error',
+      'Java/C++: keywords reserved → لو استخدمتها كـ identifier → Syntax Error!',
+      'اتأكد انها small مش capital: While ≠ while, For ≠ for',
+    ],
+    extra:{
+      type:'table',
+      rows:[
+        ['اللغة','Reserved?','تعمل Error لو اتستخدمت كـ identifier?'],
+        ['FORTRAN','لا ❌','لا – مش بتعمل error'],
+        ['Java','نعم ✅','نعم – Syntax Error'],
+        ['C++','نعم ✅','نعم – Syntax Error'],
+      ]
+    }
+  },
+  {
+    name:'Literals',
+    icon:'📝',
+    color:'#a78bfa',
+    keyPoints:[
+      {icon:'📌',label:'التعريف',text:'Literals = أي حاجة <span class="hl hl-yellow">محطوطة جوا "" أو \'\'</span> أو رقم <span class="hl hl-green">صحيح</span> أو <span class="hl hl-blue">عشري</span>'},
+      {icon:'📂',label:'أنواعه',text:'<span class="hl hl-orange">Integer Literals</span> (42, 10) — <span class="hl hl-green">Float Literals</span> (3.4, 2.5) — <span class="hl hl-blue">Char Literals</span> (\'a\', \'%\') — <span class="hl hl-purple">String Literals</span> ("Hello")'},
+      {icon:'💡',label:'الحيلة',text:'دور على <span class="hl hl-yellow">أي رقم</span> في الكود أو <span class="hl hl-green">أي حاجة بين quotes</span> — كل واحدة تحسبها literal'},
+    ],
+    basmoga:[
+      'دور على: أرقام صحيحة (2, 10) / عشرية (3.7, 2.5) / بين \'\' (\'a\') / بين "" ("Hello")',
+      'الـ comment مش بيتحسبش literal',
+      '0 مثلاً → INT_LITERAL كـ token',
+    ],
+    extra:null
+  },
+  {
+    name:'Operators / Special Symbols',
+    icon:'➕',
+    color:'#22d3a5',
+    keyPoints:[
+      {icon:'📌',label:'Increment',text:'الـ <span class="hl hl-green">"++"</span> بيتعرف كـ <span class="hl hl-yellow">Increment Operator</span> — مش عمليتين جمع منفصلتين'},
+      {icon:'📌',label:'Decrement',text:'الـ <span class="hl hl-green">"--"</span> بيتعرف كـ <span class="hl hl-red">Decrement Operator</span> — لازم من <span class="hl hl-orange">غير مسافة</span>'},
+      {icon:'⚠️',label:'تنبيه',text:'لو كتبت <span class="hl hl-red">"x - -"</span> (بمسافة) → ده <span class="hl hl-red">مش</span> decrement operator — لكن <span class="hl hl-green">"x--"</span> هو الصح'},
+    ],
+    basmoga:[
+      '"++" recognized as increment operator (مش two addition operators)',
+      '"--" without space = decrement operator / "- -" with space = مش decrement',
+      'الـ ++ و -- كل واحدة منهم تُعد كـ lexeme واحدة مش اتنين',
+    ],
+    extra:null
+  },
+  {
+    name:'Formats (Free & Fixed)',
+    icon:'📐',
+    color:'#fb923c',
+    keyPoints:[
+      {icon:'🆓',label:'Free Format',text:'<span class="hl hl-green">Java</span> و <span class="hl hl-blue">C++</span> → Free Format → الـ <span class="hl hl-yellow">White Spaces بيتم تجاهلها</span> من الـ compiler'},
+      {icon:'📏',label:'Fixed Format',text:'<span class="hl hl-red">FORTRAN</span> → Fixed Format → الـ white spaces مهمة ومش بتتجاهل'},
+      {icon:'🔀',label:'FORTRAN خاص',text:'FORTRAN بس اللي بيحتوي على <span class="hl hl-purple">Two types of files</span>: free-format و fixed-format معاً'},
+    ],
+    basmoga:[
+      'Free Format: Java & C++ → white spaces ignored',
+      'Fixed Format: FORTRAN → white spaces matter',
+      'لو سألك "يحتوي على النوعين" → الإجابة FORTRAN',
+    ],
+    extra:null
+  },
+];
+
+const QUESTIONS = [
+  // ====== TOPIC 0: SCANNING PHASE ======
+  {sec:0,type:'اختار الصح',q:'Which of the following statements is TRUE about the scanning phase of the compiler?',
+    opts:['A. Also called the lexical analysis.','B. Reads the source program and divides it into lexemes/tokens.','C. Considered as a special case of pattern recognition that uses regular expressions and finite automata.','D. All of the above.'],
+    ans:3,hint:'الـ Scanning Phase = Lexical Analysis + تقسيم lexemes/tokens + special case of pattern recognition. الثلاثة صح → All of the above.'},
+  {sec:0,type:'True or False',q:'The scanning phase of the compiler is a special case of pattern recognition.',
+    opts:['A. True','B. False'],ans:0,hint:'الـ Scanning Phase هي بالظبط special case من pattern recognition.'},
+  {sec:0,type:'اختار الصح',q:'The scanning phase of the compiler is also called:',
+    opts:['A. The semantic analysis.','B. The syntactic analysis.','C. The lexical analysis.'],
+    ans:2,hint:'Scanning Phase = Lexical Analysis. مش Semantic ومش Syntactic!'},
+  {sec:0,type:'اختار الصح',q:'The scanning phase of the compiler reads the source program and divides it into _____ which correspond to programming elements called _____.',
+    opts:['A. Tokens, lexemes.','B. Lexemes, tokens.','C. Lexemes, items.','D. Items, lexemes.'],
+    ans:1,hint:'الترتيب: أول يقسم لـ Lexemes، وكل lexeme يقابلها programming element اسمه Token.'},
+
+  // ====== TOPIC 1: LEXEME & TOKEN ======
+  {sec:1,type:'اختار الصح',q:'The string of characters represented by a token is called its _____.',
+    opts:['A. Lexeme.','B. Identifier.','C. Literal'],
+    ans:0,hint:'كل ما تشوف LEXEMES اختار TOKENS والعكس. الـ lexeme هو النص اللي الـ token بيمثله.'},
+  {sec:1,type:'True or False',q:'Each token must have exactly one lexeme.',
+    opts:['A. True','B. False'],
+    ans:1,hint:'بعض الـ tokens عندهم exactly one lexeme وبعضها عندهم more than one — مش كل token لازم يكون له واحدة بس.'},
+  {sec:1,type:'اختار الصح',q:'Consider: double /* double variable */ x=2.5; — The scanning phase divides this statement into _____ lexemes.',
+    opts:['A. 3','B. 4','C. 5','D. 6'],
+    ans:2,hint:'double=1, x=2, ==3, 2.5=4, ;=5. الكومنت /* double variable */ مش بيتحسبش! إجمالي = 5'},
+
+  // ====== TOPIC 2: IDENTIFIERS ======
+  {sec:2,type:'اختار الصح',q:'_____ represent user-defined strings.',
+    opts:['A. Token delimiters.','B. Identifiers.','C. Keywords.'],
+    ans:1,hint:'الـ Identifiers هم بالظبط user-defined strings — الأسماء اللي المبرمج بيكتبها هو.'},
+  {sec:2,type:'اختار الصح',q:'Which of the following can be considered as identifiers?',
+    opts:['A. Constant names.','B. Variable names.','C. Function names.','D. All of the above.'],
+    ans:3,hint:'Identifiers تشمل: Variable names + Constant names + Function names + Structure/Class names → All of the above.'},
+  {sec:2,type:'اختار الصح',q:'Consider: public class MyClass { final int MAX=10; void myMethod(){ double sum=0; } } — How many identifiers exist?',
+    opts:['A. 3','B. 4','C. 5'],
+    ans:1,hint:'class→MyClass (1), int→MAX (2), void→myMethod (3), double→sum (4) = 4 identifiers'},
+  {sec:2,type:'اختار الصح',q:'Consider: public class X { final double V=2.5; static void method2(){ long w=0; } } — Which lexeme is an identifier?',
+    opts:['A. public','B. final','C. void','D. V'],
+    ans:3,hint:'V هو الاسم اللي جاي بعد كلمة double → identifier. باقي الكلمات هي keywords.'},
+  {sec:2,type:'اختار الصح',q:'Consider: public class T { public static void main(String[] args){ double sum=0; } } — Which lexeme is an identifier?',
+    opts:['A. double','B. class','C. sum','D. static'],
+    ans:2,hint:'sum هو الاسم اللي جاي بعد double → identifier. double وclass وstatic هم keywords.'},
+  {sec:2,type:'اختار الصح',q:'Consider: public class W { private int T=10; protected long s=2000; public double v=10.5; } — Which lexeme is an identifier?',
+    opts:['A. W','B. private','C. long','D. protected'],
+    ans:0,hint:'W هو الاسم اللي جاي بعد class → identifier. private, long, protected هم keywords.'},
+  {sec:2,type:'اختار الصح',q:'Consider: public class A { void m1(){} private int m2(){} protected double m3(){} } — Which lexeme is an identifier?',
+    opts:['A. m1','B. m2','C. m3','D. All of the above.'],
+    ans:3,hint:'m1 بعد void، m2 بعد int، m3 بعد double — كلهم identifiers → All of the above.'},
+
+  // ====== TOPIC 3: KEYWORDS ======
+  {sec:3,type:'اختار الصح',q:'_____ are words that have special meaning in the language.',
+    opts:['A. Identifiers.','B. Literals.','C. Keywords.'],
+    ans:2,hint:'Keywords هم الكلمات اللي ليها special meaning في لغة البرمجة.'},
+  {sec:3,type:'اختار الصح',q:'Consider: public class Class1 { double avg(double x, double y) { return (x+y)/2.0; } } — How many keywords exist (without repeating)?',
+    opts:['A. 3','B. 4','C. 5'],
+    ans:1,hint:'public(1), class(2), double(3 – مش بنكرر), return(4) = 4 keywords. لأحظ double ظهرت 3 مرات بس بنعدها مرة واحدة!'},
+
+  // ====== TOPIC 4: KEYWORDS VS RESERVED ======
+  {sec:4,type:'اختار الصح',q:'Which of the following statements is TRUE about keywords and reserved words?',
+    opts:['A. In FORTRAN, keywords are NOT reserved words.','B. In Java, all keywords are reserved words.','C. In C++, all keywords are reserved words.','D. All of the above.'],
+    ans:3,hint:'الثلاثة صح: FORTRAN مش reserved, Java reserved, C++ reserved → All of the above.'},
+  {sec:4,type:'اختار الصح',q:'Which is TRUE about keywords and reserved words?',
+    opts:['A. In FORTRAN, all keywords are reserved words.','B. In Java, keywords are NOT reserved words.','C. In C++, keywords are NOT reserved words.','D. A reserved word is a keyword that can NOT be used as an identifier.'],
+    ans:3,hint:'Reserved word = keyword that cannot be used as identifier. ده التعريف الصحيح.'},
+  {sec:4,type:'True or False',q:'Consider the following Java code: int if = 2; — This code contains a syntax error.',
+    opts:['A. True','B. False'],
+    ans:0,hint:'استخدمنا "if" كـ identifier في Java — وهو reserved word في Java → Syntax Error حتماً!'},
+  {sec:4,type:'True or False',q:'Consider the following Java code: double For = 2.5; — This code contains a syntax error.',
+    opts:['A. True','B. False'],
+    ans:1,hint:'"For" بحرف كبير مش نفس "for" — Java case-sensitive → مش keyword → مش بتعمل error!'},
+  {sec:4,type:'True or False',q:'Consider the following FORTRAN code: while = 9; write(*,*) while — This code contains a syntax error.',
+    opts:['A. True','B. False'],
+    ans:1,hint:'في FORTRAN الـ keywords مش reserved → ممكن تستخدم "while" كـ identifier بدون error.'},
+
+  // ====== TOPIC 5: LITERALS ======
+  {sec:5,type:'اختار الصح',q:'Consider: class Z { int x=2; double y=3.7; char c=\'a\'; String s="Hello"; } — How many literals exist?',
+    opts:['A. 0','B. 2','C. 3','D. 4'],
+    ans:3,hint:'2 (integer), 3.7 (double), \'a\' (char), "Hello" (string) = 4 literals.'},
+
+  // ====== TOPIC 6: OPERATORS ======
+  {sec:6,type:'True or False',q:'In Java, the lexeme "++" is recognized as two addition-operators.',
+    opts:['A. True','B. False'],
+    ans:1,hint:'"++" مش عمليتين جمع — هو بيتعرف كـ increment operator واحد!'},
+  {sec:6,type:'True or False',q:'Consider: int x=2; int y=x - -; — The lexeme "- -" (with space) at line 4 is recognized as the decrement operator.',
+    opts:['A. True','B. False'],
+    ans:1,hint:'"- -" بمسافة مش decrement operator — الـ decrement الصحيح هو "--" من غير مسافة.'},
+
+  // ====== TOPIC 7: FORMATS ======
+  {sec:7,type:'اختار الصح',q:'In _____ languages, white spaces are ignored by the compiler.',
+    opts:['A. Free format.','B. Fixed format'],
+    ans:0,hint:'Free Format (Java, C++) → white spaces بيتم تجاهلها. Fixed Format (FORTRAN) → white spaces مهمة.'},
+  {sec:7,type:'اختار الصح',q:'Which of the following programming languages are considered as free-format languages?',
+    opts:['A. Java','B. C++','C. All of the above.'],
+    ans:2,hint:'Java و C++ كلاهما Free Format languages → All of the above.'},
+  {sec:7,type:'اختار الصح',q:'Which programming language contains two types of files: free-format and fixed-format?',
+    opts:['A. Java','B. C++','C. FORTRAN'],
+    ans:2,hint:'FORTRAN هو الوحيد اللي بيحتوي على النوعين: free-format و fixed-format.'},
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let currentScreen = 1;
+let summaryMode = false;
+let currentTopicIdx = 0;
+let quizQuestions = [];
+let quizIdx = 0;
+let quizScore = 0;
+let quizAnswered = false;
+let quizMode = 'all'; // 'all' or 'topic'
+let lastQuizQuestions = [];
+
+// ============================================================
+// INIT
+// ============================================================
+document.getElementById('totalQCount').textContent = QUESTIONS.length;
+buildMap();
+
+// ============================================================
+// SCREEN NAVIGATION
+// ============================================================
+function showScreen(n){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
+  document.getElementById('screen'+n).classList.remove('hidden');
+  currentScreen=n;
+}
+
+// ============================================================
+// SCREEN 2 – MAP
+// ============================================================
+function buildMap(){
+  const grid=document.getElementById('mapGrid');
+  grid.innerHTML='';
+  TOPICS.forEach((t,i)=>{
+    const qc=QUESTIONS.filter(q=>q.sec===i).length;
+    const card=document.createElement('div');
+    card.className='map-card';
+    card.style.setProperty('--accent',t.color);
+    card.style.animationDelay=(i*0.07)+'s';
+    card.innerHTML=`
+      <div class="map-card-top">
+        <div class="map-card-num">${i+1}</div>
+        <div class="map-card-icon">${t.icon}</div>
+      </div>
+      <div class="map-card-name">${t.name}</div>
+      <div class="map-card-count">📝 ${qc} سؤال</div>`;
+    card.onclick=()=>openStudy(i);
+    grid.appendChild(card);
+  });
+}
+
+// ============================================================
+// SCREEN 3 – STUDY
+// ============================================================
+function openStudy(idx){
+  summaryMode=false;
+  currentTopicIdx=idx;
+  const t=TOPICS[idx];
+  const qc=QUESTIONS.filter(q=>q.sec===idx).length;
+
+  document.getElementById('studyHeader').style.display='flex';
+  document.getElementById('studyQuizBtn').style.display='block';
+  document.getElementById('studyBackBtn').textContent='← الخريطة';
+  document.getElementById('studyBackBtn2').textContent='رجوع للخريطة 🗺️';
+
+  document.getElementById('studyIcon').textContent=t.icon;
+  document.getElementById('studyName').style.color=t.color;
+  document.getElementById('studyName').textContent=t.name;
+  document.getElementById('studyCount').textContent=`📝 ${qc} سؤال`;
+
+  const body=document.getElementById('studyBody');
+  body.innerHTML='';
+
+  // key points
+  t.keyPoints.forEach((kp,i)=>{
+    const div=document.createElement('div');
+    div.className='kp-card';
+    div.style.animationDelay=(i*0.1)+'s';
+    div.innerHTML=`<div class="kp-icon">${kp.icon}</div>
+      <div class="kp-content">
+        <div class="kp-label" style="color:${t.color}">${kp.label}</div>
+        <div class="kp-text">${kp.text}</div>
+      </div>`;
+    body.appendChild(div);
+  });
+
+  // extra table
+  if(t.extra && t.extra.type==='table'){
+    const td=document.createElement('div');
+    td.className='kp-card';td.style.animationDelay=(t.keyPoints.length*0.1)+'s';
+    let tableHTML=`<div style="width:100%"><div class="kp-label" style="color:${t.color}">📊 جدول مقارنة</div>
+      <table class="cmp-table"><thead><tr>`;
+    t.extra.rows[0].forEach(h=>tableHTML+=`<th>${h}</th>`);
+    tableHTML+=`</tr></thead><tbody>`;
+    t.extra.rows.slice(1).forEach(r=>{
+      tableHTML+=`<tr>`;r.forEach(c=>tableHTML+=`<td>${c}</td>`);tableHTML+=`</tr>`;
+    });
+    tableHTML+=`</tbody></table></div>`;
+    td.innerHTML=tableHTML;body.appendChild(td);
+  }
+
+  // basmoga
+  const bx=document.createElement('div');
+  bx.className='basmoga-box';
+  let bHTML=`<div class="basmoga-title">👆 البصموجة – تنبيهات مهمة!</div>`;
+  t.basmoga.forEach(b=>{bHTML+=`<div class="basmoga-item">⚡ ${b}</div>`;});
+  bx.innerHTML=bHTML;
+  body.appendChild(bx);
+
+  showScreen(3);
+}
+
+function studyBack(){
+  if(summaryMode){ showScreen(1); }
+  else { showScreen(2); }
+}
+
+// ============================================================
+// SCREEN 3 (reused) – QUICK SUMMARY (ALL BASMOGA)
+// ============================================================
+function openSummary(){
+  summaryMode=true;
+  document.getElementById('studyHeader').style.display='none';
+  document.getElementById('studyQuizBtn').style.display='none';
+  document.getElementById('studyBackBtn').textContent='← الرئيسية';
+  document.getElementById('studyBackBtn2').textContent='الرئيسية 🏠';
+
+  const body=document.getElementById('studyBody');
+  body.innerHTML='';
+
+  const intro=document.createElement('div');
+  intro.className='kp-card summary-intro';
+  intro.innerHTML=`<div class="kp-icon">⚡</div>
+    <div class="kp-content">
+      <div class="kp-label" style="color:var(--yellow)">ملخص سريع</div>
+      <div class="kp-text">كل البصموجات والتنبيهات المهمة من المحاضرة كلها في صفحة واحدة 👇</div>
+    </div>`;
+  body.appendChild(intro);
+
+  TOPICS.forEach((t,i)=>{
+    const wrap=document.createElement('div');
+    wrap.className='kp-card summary-section';
+    wrap.style.setProperty('--accent',t.color);
+    wrap.style.animationDelay=((i+1)*0.09)+'s';
+    let bHTML=`<div class="kp-icon summary-topic-icon">${t.icon}</div>
+      <div class="kp-content" style="width:100%">
+        <div class="kp-label" style="color:${t.color}">${i+1}. ${t.name}</div>
+        <div class="basmoga-box summary-basmoga">
+          <div class="basmoga-title">👆 البصموجة</div>`;
+    t.basmoga.forEach(b=>{bHTML+=`<div class="basmoga-item">⚡ ${b}</div>`;});
+    bHTML+=`</div></div>`;
+    wrap.innerHTML=bHTML;
+    body.appendChild(wrap);
+  });
+
+  showScreen(3);
+}
+
+function startTopicQuiz(){
+  const qs=QUESTIONS.filter(q=>q.sec===currentTopicIdx);
+  startQuiz('topic',currentTopicIdx,qs);
+}
+
+// ============================================================
+// SCREEN 4 – QUIZ
+// ============================================================
+function startQuiz(mode,topicIdx,qs){
+  quizMode=mode;
+  if(mode==='all'){
+    quizQuestions=[...QUESTIONS];
+  } else {
+    quizQuestions=qs||QUESTIONS.filter(q=>q.sec===topicIdx);
+  }
+  lastQuizQuestions=quizQuestions;
+  quizIdx=0;quizScore=0;quizAnswered=false;
+  document.getElementById('quizScoreNum').textContent='0';
+  showScreen(4);
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q=quizQuestions[quizIdx];
+  const pct=((quizIdx)/quizQuestions.length)*100;
+  document.getElementById('quizProgressBar').style.width=pct+'%';
+  const t=TOPICS[q.sec];
+  document.getElementById('quizTopicBadge').textContent=t.icon+' '+t.name;
+  quizAnswered=false;
+
+  const body=document.getElementById('quizBody');
+  body.innerHTML='';
+
+  const card=document.createElement('div');
+  card.className='q-card';card.id='qCard';
+
+  let optsHTML='';
+  const letters=['A','B','C','D','E'];
+  q.opts.forEach((o,i)=>{
+    const text=o.replace(/^[A-E]\.\s*/,'');
+    optsHTML+=`<div class="q-opt" id="opt${i}" onclick="pickAnswer(${i})">
+      <div class="q-opt-letter">${letters[i]}</div>
+      <div class="q-opt-text">${text}</div>
+    </div>`;
+  });
+
+  card.innerHTML=`
+    <div class="q-type-pill">${q.type}</div>
+    <div class="q-text">${quizIdx+1}. ${q.q}</div>
+    <div class="q-opts">${optsHTML}</div>
+    <div class="q-hint-box" id="hintBox">
+      <div class="q-hint-title">👆 البصموجة:</div>
+      ${q.hint}
+    </div>
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">
+      ${quizIdx+1<quizQuestions.length?'التالي ←':'النتيجة 🏁'}
+    </button>`;
+  body.appendChild(card);
+}
+
+function pickAnswer(idx){
+  if(quizAnswered)return;
+  quizAnswered=true;
+  const q=quizQuestions[quizIdx];
+  const correct=(idx===q.ans);
+
+  // style options
+  document.querySelectorAll('.q-opt').forEach((el,i)=>{
+    el.classList.add('disabled');
+    if(i===q.ans)el.classList.add('correct');
+    if(i===idx&&!correct)el.classList.add('wrong');
+  });
+
+  // flash
+  const fp=document.getElementById('flashPopup');
+  if(correct){
+    quizScore++;
+    document.getElementById('quizScoreNum').textContent=quizScore;
+    fp.textContent='✅ صح!';
+    fp.style.borderColor='var(--green)';
+    fp.style.color='var(--green)';
+  } else {
+    fp.textContent='❌ غلط!';
+    fp.style.borderColor='var(--red)';
+    fp.style.color='var(--red)';
+    document.getElementById('qCard').classList.add('shake');
+    setTimeout(()=>document.getElementById('qCard')&&document.getElementById('qCard').classList.remove('shake'),600);
+  }
+  fp.classList.add('show');
+  setTimeout(()=>fp.classList.remove('show'),1200);
+
+  // show hint & next
+  document.getElementById('hintBox').classList.add('show');
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+function nextQuestion(){
+  quizIdx++;
+  // section transition in full quiz
+  if(quizMode==='all' && quizIdx<quizQuestions.length){
+    const prev=quizQuestions[quizIdx-1];
+    const curr=quizQuestions[quizIdx];
+    if(curr.sec!==prev.sec){
+      const t=TOPICS[curr.sec];
+      const st=document.getElementById('sectionTransition');
+      document.getElementById('stIcon').textContent=t.icon;
+      document.getElementById('stName').textContent=t.name;
+      st.classList.add('show');
+      setTimeout(()=>{st.classList.remove('show');renderQuestion();},1600);
+      return;
+    }
+  }
+  if(quizIdx>=quizQuestions.length){showResults();return;}
+  renderQuestion();
+}
+
+function exitQuiz(){
+  if(currentTopicIdx>=0 && quizMode==='topic')showScreen(3);
+  else showScreen(1);
+}
+
+// ============================================================
+// SCREEN 5 – RESULTS
+// ============================================================
+function showResults(){
+  const total=quizQuestions.length;
+  const pct=Math.round((quizScore/total)*100);
+  let emoji='😅',msg='راجع المحاضرة 😅';
+  if(pct===100){emoji='🏆';msg='PERFECT! 🏆'}
+  else if(pct>=80){emoji='🥇';msg='ممتاز! 🥇'}
+  else if(pct>=60){emoji='👍';msg='كويس! 👍'}
+  else if(pct>=40){emoji='📚';msg='ذاكر تاني 📚'}
+  document.getElementById('resultEmoji').textContent=emoji;
+  document.getElementById('resultScore').textContent=quizScore+'/'+total;
+  document.getElementById('resultPct').textContent=pct+'%';
+  document.getElementById('resultMsg').textContent=msg;
+  document.getElementById('rsCorrect').textContent=quizScore;
+  document.getElementById('rsWrong').textContent=total-quizScore;
+  document.getElementById('rsPct').textContent=pct+'%';
+  showScreen(5);
+  if(pct>=60)launchConfetti();
+}
+
+function retryQuiz(){
+  const qs=lastQuizQuestions;
+  quizMode= quizMode;
+  startQuiz(quizMode,currentTopicIdx,qs);
+}
+
+// ============================================================
+// CONFETTI
+// ============================================================
+function launchConfetti(){
+  const colors=['#6c63ff','#22d3a5','#f43f5e','#fde047','#a78bfa','#fb923c'];
+  for(let i=0;i<80;i++){
+    setTimeout(()=>{
+      const p=document.createElement('div');
+      p.className='confetti-piece';
+      const sz=Math.random()*8+4;
+      p.style.cssText=`width:${sz}px;height:${sz}px;background:${colors[Math.floor(Math.random()*colors.length)]};
+        left:${Math.random()*100}vw;top:-10px;
+        animation-duration:${Math.random()*2+1.5}s;animation-delay:${Math.random()*0.5}s;`;
+      document.body.appendChild(p);
+      setTimeout(()=>p.remove(),3500);
+    },i*30);
+  }
+}
+</script>
+</body>
+</html>
